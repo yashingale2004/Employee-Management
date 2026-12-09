@@ -7,7 +7,7 @@
 
 // OPTION 2: Use your Render backend URL after deployment.
 // Replace this example with your actual Render backend URL.
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://employee-management-1-q3bx.onrender.com";
 
 // Do not add a trailing slash to API_BASE_URL.
 const API_URL = `${API_BASE_URL}/api/employees`;
