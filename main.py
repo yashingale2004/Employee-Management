@@ -7,8 +7,6 @@ import pymysql
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Path
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pymysql.cursors import DictCursor
 
@@ -24,10 +22,21 @@ TIDB_HOST = os.getenv("TIDB_HOST")
 TIDB_PORT = int(os.getenv("TIDB_PORT", "4000"))
 TIDB_USER = os.getenv("TIDB_USER")
 TIDB_PASSWORD = os.getenv("TIDB_PASSWORD")
-TIDB_DATABASE = os.getenv("TIDB_DATABASE", "employee_management")
+TIDB_DATABASE = os.getenv(
+    "TIDB_DATABASE",
+    "employee_management"
+)
+
+# This is required after deploying the frontend.
+# Example:
+# FRONTEND_URL=https://employee-frontend.vercel.app
+FRONTEND_URL = os.getenv("FRONTEND_URL")
 
 
+# ---------------------------------------------------
 # Check required environment variables
+# ---------------------------------------------------
+
 required_variables = {
     "TIDB_HOST": TIDB_HOST,
     "TIDB_USER": TIDB_USER,
@@ -74,10 +83,12 @@ class EmployeeUpdate(BaseModel):
 
 def validate_database_name(database_name: str):
     """
-    Allow only letters, numbers, and underscores in the database name.
+    Allow only letters, numbers, and underscores
+    in the database name.
 
-    The database name cannot be supplied using a normal SQL parameter,
-    so we validate it before using it inside the CREATE DATABASE query.
+    The database name cannot be supplied using a normal
+    SQL parameter, so it is validated before being placed
+    inside the CREATE DATABASE query.
     """
 
     if not database_name.replace("_", "").isalnum():
@@ -89,7 +100,7 @@ def validate_database_name(database_name: str):
 
 def prepare_employee(employee):
     """
-    Convert the Decimal salary returned by TiDB to float,
+    Convert the Decimal salary returned by TiDB to float
     so the employee can be returned as JSON.
     """
 
@@ -133,10 +144,11 @@ def create_connection():
     """
     Create and return a connection to the TiDB database.
 
-    DictCursor means each database row is returned as a dictionary.
+    DictCursor means each database row is returned
+    as a dictionary.
 
     Example:
-        employee["name"]
+    employee["name"]
     """
 
     return pymysql.connect(
@@ -171,7 +183,8 @@ def create_database():
         with connection.cursor() as cursor:
             cursor.execute(
                 f"""
-                CREATE DATABASE IF NOT EXISTS `{TIDB_DATABASE}`
+                CREATE DATABASE IF NOT EXISTS
+                `{TIDB_DATABASE}`
                 CHARACTER SET utf8mb4
                 COLLATE utf8mb4_unicode_ci
                 """
@@ -245,7 +258,13 @@ def test_database_connection():
 # Employee CRUD database functions
 # ---------------------------------------------------
 
-def add_employee(emp_id, name, age, salary, designation):
+def add_employee(
+    emp_id,
+    name,
+    age,
+    salary,
+    designation
+):
     """Insert a new employee into TiDB."""
 
     connection = create_connection()
@@ -349,14 +368,20 @@ def search_employee(emp_id):
         connection.close()
 
 
-def update_employee(emp_id, name, age, salary, designation):
+def update_employee(
+    emp_id,
+    name,
+    age,
+    salary,
+    designation
+):
     """Update an existing employee."""
 
     connection = create_connection()
 
     try:
         with connection.cursor() as cursor:
-            # First check whether the employee exists
+            # First check whether the employee exists.
             cursor.execute(
                 """
                 SELECT emp_id
@@ -472,18 +497,47 @@ app = FastAPI(
 # CORS configuration
 # ---------------------------------------------------
 
+# allowed_origins = [
+#     # VS Code Live Server local addresses
+#     "http://127.0.0.1:5500",
+#     "http://localhost:5500",
+# ]
+
+
+# # Add the deployed frontend URL when it is available.
+# if FRONTEND_URL:
+#     allowed_origins.append(
+#         FRONTEND_URL.rstrip("/")
+#     )
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://127.0.0.1:8000",
-        "http://localhost:8000",
-        "http://127.0.0.1:5500",
-        "http://localhost:5500",
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# ---------------------------------------------------
+# Backend root endpoint
+# ---------------------------------------------------
+
+@app.get("/", include_in_schema=False)
+def root():
+    """
+    Backend-only root endpoint.
+
+    This endpoint does not display the frontend.
+    """
+
+    return {
+        "message": "Employee Management API is running.",
+        "documentation": "/docs",
+        "health_check": "/api/health",
+        "employees_api": "/api/employees",
+    }
 
 
 # ---------------------------------------------------
@@ -515,7 +569,19 @@ def api_add_employee(emp: EmployeeCreate):
             detail=message,
         )
 
-    created_employee = search_employee(emp.emp_id)
+    try:
+        created_employee = search_employee(emp.emp_id)
+
+    except pymysql.MySQLError as error:
+        print("Error while retrieving created employee:", error)
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Employee was added, but an error occurred "
+                "while retrieving it."
+            ),
+        ) from error
 
     return {
         "message": message,
@@ -594,7 +660,19 @@ def api_update_employee(
             detail=message,
         )
 
-    updated_employee = search_employee(emp_id)
+    try:
+        updated_employee = search_employee(emp_id)
+
+    except pymysql.MySQLError as error:
+        print("Error while retrieving updated employee:", error)
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Employee was updated, but an error occurred "
+                "while retrieving it."
+            ),
+        ) from error
 
     return {
         "message": message,
@@ -668,19 +746,3 @@ def health_check():
     finally:
         if connection is not None:
             connection.close()
-
-
-# ---------------------------------------------------
-# Serve frontend files through FastAPI
-# ---------------------------------------------------
-
-app.mount(
-    "/static",
-    StaticFiles(directory="frontend"),
-    name="static",
-)
-
-
-@app.get("/", include_in_schema=False)
-def serve_frontend():
-    return FileResponse("frontend/index.html")

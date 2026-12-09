@@ -1,6 +1,16 @@
-// Because FastAPI serves the frontend and API from the same server,
-// we only need a relative API URL.
-const API_URL = "/api/employees";
+// ---------------------------------------------------
+// Backend API URL
+// ---------------------------------------------------
+
+// OPTION 1: Use this when FastAPI is running locally.
+// const API_BASE_URL = "http://127.0.0.1:8000";
+
+// OPTION 2: Use your Render backend URL after deployment.
+// Replace this example with your actual Render backend URL.
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+// Do not add a trailing slash to API_BASE_URL.
+const API_URL = `${API_BASE_URL}/api/employees`;
 
 
 // ---------------------------------------------------
@@ -8,6 +18,7 @@ const API_URL = "/api/employees";
 // ---------------------------------------------------
 
 const employeeForm = document.getElementById("employeeForm");
+
 const empIdInput = document.getElementById("empId");
 const nameInput = document.getElementById("name");
 const ageInput = document.getElementById("age");
@@ -19,16 +30,28 @@ const submitButton = document.getElementById("submitButton");
 const cancelButton = document.getElementById("cancelButton");
 const refreshButton = document.getElementById("refreshButton");
 
-const employeeTableBody = document.getElementById("employeeTableBody");
+const employeeTableBody = document.getElementById(
+    "employeeTableBody"
+);
+
 const employeeCount = document.getElementById("employeeCount");
 const emptyState = document.getElementById("emptyState");
 const searchInput = document.getElementById("searchInput");
 const messageBox = document.getElementById("messageBox");
 
 const deleteModal = document.getElementById("deleteModal");
-const deleteEmployeeId = document.getElementById("deleteEmployeeId");
-const cancelDeleteButton = document.getElementById("cancelDeleteButton");
-const confirmDeleteButton = document.getElementById("confirmDeleteButton");
+
+const deleteEmployeeId = document.getElementById(
+    "deleteEmployeeId"
+);
+
+const cancelDeleteButton = document.getElementById(
+    "cancelDeleteButton"
+);
+
+const confirmDeleteButton = document.getElementById(
+    "confirmDeleteButton"
+);
 
 
 // ---------------------------------------------------
@@ -46,9 +69,18 @@ let messageTimer = null;
 // ---------------------------------------------------
 
 async function apiRequest(url, options = {}) {
-    const response = await fetch(url, options);
+    let response;
 
-    let data;
+    try {
+        response = await fetch(url, options);
+    } catch (error) {
+        throw new Error(
+            "Cannot connect to the backend. Check whether the " +
+            "FastAPI server is running and confirm the API URL."
+        );
+    }
+
+    let data = {};
 
     try {
         data = await response.json();
@@ -57,19 +89,21 @@ async function apiRequest(url, options = {}) {
     }
 
     if (!response.ok) {
-        let message = "Something went wrong.";
+        let message = `Request failed with status ${response.status}.`;
 
-        // Handles normal FastAPI errors
+        // Handles normal FastAPI errors.
         if (typeof data.detail === "string") {
             message = data.detail;
         }
 
-        // Handles Pydantic validation errors
+        // Handles FastAPI/Pydantic validation errors.
         if (Array.isArray(data.detail)) {
             message = data.detail
-                .map((error) => {
-                    const field = error.loc[error.loc.length - 1];
-                    return `${field}: ${error.msg}`;
+                .map((validationError) => {
+                    const location = validationError.loc || [];
+                    const field = location[location.length - 1];
+
+                    return `${field}: ${validationError.msg}`;
                 })
                 .join(", ");
         }
@@ -92,9 +126,14 @@ async function loadEmployees() {
 
         const data = await apiRequest(API_URL);
 
-        employees = data.employees;
+        employees = Array.isArray(data.employees)
+            ? data.employees
+            : [];
+
         renderEmployees(employees);
     } catch (error) {
+        employees = [];
+        renderEmployees(employees);
         showMessage(error.message, "error");
     } finally {
         refreshButton.disabled = false;
@@ -133,7 +172,7 @@ function renderEmployees(employeeData) {
                         type="button"
                         class="button edit-button"
                         data-action="edit"
-                        data-id="${employee.emp_id}"
+                        data-id="${escapeHtml(employee.emp_id)}"
                     >
                         Edit
                     </button>
@@ -142,7 +181,7 @@ function renderEmployees(employeeData) {
                         type="button"
                         class="button small-delete-button"
                         data-action="delete"
-                        data-id="${employee.emp_id}"
+                        data-id="${escapeHtml(employee.emp_id)}"
                     >
                         Delete
                     </button>
@@ -159,80 +198,95 @@ function renderEmployees(employeeData) {
 // Add or update employee
 // ---------------------------------------------------
 
-employeeForm.addEventListener("submit", async function (event) {
-    event.preventDefault();
+employeeForm.addEventListener(
+    "submit",
+    async function (event) {
+        event.preventDefault();
 
-    const employeeData = {
-        name: nameInput.value.trim(),
-        age: Number(ageInput.value),
-        salary: Number(salaryInput.value),
-        designation: designationInput.value.trim()
-    };
+        const employeeData = {
+            name: nameInput.value.trim(),
+            age: Number(ageInput.value),
+            salary: Number(salaryInput.value),
+            designation: designationInput.value.trim()
+        };
 
-    let url = API_URL;
-    let method = "POST";
+        let url = API_URL;
+        let method = "POST";
 
-    if (editingEmployeeId === null) {
-        employeeData.emp_id = Number(empIdInput.value);
-    } else {
-        url = `${API_URL}/${editingEmployeeId}`;
-        method = "PUT";
+        if (editingEmployeeId === null) {
+            employeeData.emp_id = Number(empIdInput.value);
+        } else {
+            url = `${API_URL}/${editingEmployeeId}`;
+            method = "PUT";
+        }
+
+        try {
+            submitButton.disabled = true;
+
+            submitButton.textContent =
+                editingEmployeeId === null
+                    ? "Adding..."
+                    : "Updating...";
+
+            const data = await apiRequest(url, {
+                method: method,
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(employeeData)
+            });
+
+            showMessage(data.message, "success");
+
+            resetForm();
+
+            searchInput.value = "";
+
+            await loadEmployees();
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            submitButton.disabled = false;
+
+            submitButton.textContent =
+                editingEmployeeId === null
+                    ? "Add Employee"
+                    : "Update Employee";
+        }
     }
-
-    try {
-        submitButton.disabled = true;
-
-        submitButton.textContent =
-            editingEmployeeId === null
-                ? "Adding..."
-                : "Updating...";
-
-        const data = await apiRequest(url, {
-            method: method,
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(employeeData)
-        });
-
-        showMessage(data.message, "success");
-        resetForm();
-        await loadEmployees();
-    } catch (error) {
-        showMessage(error.message, "error");
-    } finally {
-        submitButton.disabled = false;
-
-        submitButton.textContent =
-            editingEmployeeId === null
-                ? "Add Employee"
-                : "Update Employee";
-    }
-});
+);
 
 
 // ---------------------------------------------------
 // Edit and delete button handling
 // ---------------------------------------------------
 
-employeeTableBody.addEventListener("click", function (event) {
-    const clickedButton = event.target.closest("button");
+employeeTableBody.addEventListener(
+    "click",
+    function (event) {
+        const clickedButton = event.target.closest("button");
 
-    if (!clickedButton) {
-        return;
+        if (!clickedButton) {
+            return;
+        }
+
+        const employeeId = Number(clickedButton.dataset.id);
+        const action = clickedButton.dataset.action;
+
+        if (!Number.isInteger(employeeId) || employeeId <= 0) {
+            showMessage("Invalid employee ID.", "error");
+            return;
+        }
+
+        if (action === "edit") {
+            startEditing(employeeId);
+        }
+
+        if (action === "delete") {
+            openDeleteModal(employeeId);
+        }
     }
-
-    const employeeId = Number(clickedButton.dataset.id);
-    const action = clickedButton.dataset.action;
-
-    if (action === "edit") {
-        startEditing(employeeId);
-    }
-
-    if (action === "delete") {
-        openDeleteModal(employeeId);
-    }
-});
+);
 
 
 // ---------------------------------------------------
@@ -245,7 +299,11 @@ function startEditing(employeeId) {
     );
 
     if (!employee) {
-        showMessage("Employee could not be found.", "error");
+        showMessage(
+            "Employee could not be found.",
+            "error"
+        );
+
         return;
     }
 
@@ -257,10 +315,13 @@ function startEditing(employeeId) {
     salaryInput.value = employee.salary;
     designationInput.value = employee.designation;
 
-    // Employee ID is the primary key, so it is not editable.
+    // Employee ID is the primary key,
+    // so it is not editable during an update.
     empIdInput.disabled = true;
 
-    formTitle.textContent = `Update Employee ${employee.emp_id}`;
+    formTitle.textContent =
+        `Update Employee ${employee.emp_id}`;
+
     submitButton.textContent = "Update Employee";
     cancelButton.classList.remove("hidden");
 
@@ -283,8 +344,10 @@ function resetForm() {
     editingEmployeeId = null;
 
     empIdInput.disabled = false;
+
     formTitle.textContent = "Add Employee";
     submitButton.textContent = "Add Employee";
+
     cancelButton.classList.add("hidden");
 }
 
@@ -300,102 +363,145 @@ cancelButton.addEventListener("click", function () {
 
 function openDeleteModal(employeeId) {
     employeeIdToDelete = employeeId;
+
     deleteEmployeeId.textContent = employeeId;
+
     deleteModal.classList.remove("hidden");
+
     confirmDeleteButton.focus();
 }
 
 
 function closeDeleteModal() {
     employeeIdToDelete = null;
+
     deleteModal.classList.add("hidden");
 }
 
 
-cancelDeleteButton.addEventListener("click", function () {
-    closeDeleteModal();
-});
-
-
-confirmDeleteButton.addEventListener("click", async function () {
-    if (employeeIdToDelete === null) {
-        return;
+cancelDeleteButton.addEventListener(
+    "click",
+    function () {
+        closeDeleteModal();
     }
+);
 
-    try {
-        confirmDeleteButton.disabled = true;
-        confirmDeleteButton.textContent = "Deleting...";
 
-        const data = await apiRequest(
-            `${API_URL}/${employeeIdToDelete}`,
-            {
-                method: "DELETE"
-            }
-        );
-
-        showMessage(data.message, "success");
-
-        if (editingEmployeeId === employeeIdToDelete) {
-            resetForm();
+confirmDeleteButton.addEventListener(
+    "click",
+    async function () {
+        if (employeeIdToDelete === null) {
+            return;
         }
 
-        closeDeleteModal();
-        await loadEmployees();
-    } catch (error) {
-        showMessage(error.message, "error");
-    } finally {
-        confirmDeleteButton.disabled = false;
-        confirmDeleteButton.textContent = "Delete";
+        // Store it locally because closeDeleteModal()
+        // sets employeeIdToDelete back to null.
+        const deletingEmployeeId = employeeIdToDelete;
+
+        try {
+            confirmDeleteButton.disabled = true;
+            confirmDeleteButton.textContent = "Deleting...";
+
+            const data = await apiRequest(
+                `${API_URL}/${deletingEmployeeId}`,
+                {
+                    method: "DELETE"
+                }
+            );
+
+            showMessage(data.message, "success");
+
+            if (editingEmployeeId === deletingEmployeeId) {
+                resetForm();
+            }
+
+            closeDeleteModal();
+
+            searchInput.value = "";
+
+            await loadEmployees();
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            confirmDeleteButton.disabled = false;
+            confirmDeleteButton.textContent = "Delete";
+        }
     }
-});
+);
 
 
-deleteModal.addEventListener("click", function (event) {
-    if (event.target === deleteModal) {
-        closeDeleteModal();
+// Close the modal when the user clicks its background.
+deleteModal.addEventListener(
+    "click",
+    function (event) {
+        if (event.target === deleteModal) {
+            closeDeleteModal();
+        }
     }
-});
+);
 
 
-document.addEventListener("keydown", function (event) {
-    if (
-        event.key === "Escape" &&
-        !deleteModal.classList.contains("hidden")
-    ) {
-        closeDeleteModal();
+// Close the modal when the user presses Escape.
+document.addEventListener(
+    "keydown",
+    function (event) {
+        if (
+            event.key === "Escape" &&
+            !deleteModal.classList.contains("hidden")
+        ) {
+            closeDeleteModal();
+        }
     }
-});
+);
 
 
 // ---------------------------------------------------
 // Search employees in the browser
 // ---------------------------------------------------
 
-searchInput.addEventListener("input", function () {
-    const searchText = searchInput.value
-        .trim()
-        .toLowerCase();
+searchInput.addEventListener(
+    "input",
+    function () {
+        const searchText = searchInput.value
+            .trim()
+            .toLowerCase();
 
-    const filteredEmployees = employees.filter((employee) => {
-        return (
-            String(employee.emp_id).includes(searchText) ||
-            employee.name.toLowerCase().includes(searchText) ||
-            employee.designation.toLowerCase().includes(searchText)
+        const filteredEmployees = employees.filter(
+            (employee) => {
+                const employeeId = String(employee.emp_id);
+                const employeeName = String(
+                    employee.name || ""
+                ).toLowerCase();
+
+                const employeeDesignation = String(
+                    employee.designation || ""
+                ).toLowerCase();
+
+                return (
+                    employeeId.includes(searchText) ||
+                    employeeName.includes(searchText) ||
+                    employeeDesignation.includes(searchText)
+                );
+            }
         );
-    });
 
-    renderEmployees(filteredEmployees);
-});
+        renderEmployees(filteredEmployees);
+    }
+);
 
 
 // ---------------------------------------------------
 // Refresh employee data
 // ---------------------------------------------------
 
-refreshButton.addEventListener("click", function () {
-    searchInput.value = "";
-    loadEmployees();
-});
+refreshButton.addEventListener(
+    "click",
+    function () {
+        searchInput.value = "";
+
+        loadEmployees();
+    }
+);
 
 
 // ---------------------------------------------------
@@ -417,22 +523,37 @@ function showMessage(message, type) {
 
 
 function formatSalary(salary) {
+    const numericSalary = Number(salary);
+
+    if (!Number.isFinite(numericSalary)) {
+        return "Invalid salary";
+    }
+
     return new Intl.NumberFormat("en-IN", {
         style: "currency",
         currency: "INR",
         maximumFractionDigits: 2
-    }).format(salary);
+    }).format(numericSalary);
 }
 
 
 function escapeHtml(value) {
     const element = document.createElement("div");
+
     element.textContent = String(value);
+
     return element.innerHTML;
 }
 
 
-// Load employee data when the page opens.
-document.addEventListener("DOMContentLoaded", function () {
-    loadEmployees();
-});
+// ---------------------------------------------------
+// Start application
+// ---------------------------------------------------
+
+// Load employee data when the HTML page opens.
+document.addEventListener(
+    "DOMContentLoaded",
+    function () {
+        loadEmployees();
+    }
+);
