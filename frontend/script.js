@@ -1,1015 +1,1003 @@
-// ---------------------------------------------------
-// Backend API URLs
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Backend API URLs
+// // ---------------------------------------------------
 
 
-// OPTION 1: Use this when FastAPI is running locally.
-// const API_BASE_URL = "http://127.0.0.1:8000";
+// // OPTION 1: Use this when FastAPI is running locally.
+// // const API_BASE_URL = "http://127.0.0.1:8000";
 
 
-// OPTION 2: Render backend URL.
-const API_BASE_URL =
-    "https://employee-management-1-q3bx.onrender.com";
+// // OPTION 2: Render backend URL.
+// const API_BASE_URL =
+//     "https://employee-management-1-q3bx.onrender.com";
 
 
-// Employee CRUD endpoint.
-const EMPLOYEE_API_URL =
-    `${API_BASE_URL}/api/employees`;
+// // Employee CRUD endpoint.
+// const EMPLOYEE_API_URL =
+//     `${API_BASE_URL}/api/employees`;
 
 
-// Employee chatbot endpoint.
-const CHAT_API_URL =
-    `${API_BASE_URL}/api/chat`;
+// // Employee chatbot endpoint.
+// const CHAT_API_URL =
+//     `${API_BASE_URL}/api/chat`;
 
 
-// ---------------------------------------------------
-// Employee HTML element references
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Employee HTML element references
+// // ---------------------------------------------------
 
 
-const employeeForm =
-    document.getElementById("employeeForm");
+// const employeeForm =
+//     document.getElementById("employeeForm");
 
 
-const empIdInput =
-    document.getElementById("empId");
+// const empIdInput =
+//     document.getElementById("empId");
 
-const nameInput =
-    document.getElementById("name");
+// const nameInput =
+//     document.getElementById("name");
 
-const ageInput =
-    document.getElementById("age");
+// const ageInput =
+//     document.getElementById("age");
 
-const salaryInput =
-    document.getElementById("salary");
+// const salaryInput =
+//     document.getElementById("salary");
 
-const designationInput =
-    document.getElementById("designation");
+// const designationInput =
+//     document.getElementById("designation");
 
 
-const formTitle =
-    document.getElementById("formTitle");
+// const formTitle =
+//     document.getElementById("formTitle");
 
-const submitButton =
-    document.getElementById("submitButton");
+// const submitButton =
+//     document.getElementById("submitButton");
 
-const cancelButton =
-    document.getElementById("cancelButton");
+// const cancelButton =
+//     document.getElementById("cancelButton");
 
-const refreshButton =
-    document.getElementById("refreshButton");
+// const refreshButton =
+//     document.getElementById("refreshButton");
 
 
-const employeeTableBody =
-    document.getElementById("employeeTableBody");
+// const employeeTableBody =
+//     document.getElementById("employeeTableBody");
 
 
-const employeeCount =
-    document.getElementById("employeeCount");
+// const employeeCount =
+//     document.getElementById("employeeCount");
 
-const emptyState =
-    document.getElementById("emptyState");
+// const emptyState =
+//     document.getElementById("emptyState");
 
-const searchInput =
-    document.getElementById("searchInput");
+// const searchInput =
+//     document.getElementById("searchInput");
 
-const messageBox =
-    document.getElementById("messageBox");
+// const messageBox =
+//     document.getElementById("messageBox");
 
 
-// ---------------------------------------------------
-// Delete modal element references
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Delete modal element references
+// // ---------------------------------------------------
 
 
-const deleteModal =
-    document.getElementById("deleteModal");
+// const deleteModal =
+//     document.getElementById("deleteModal");
 
 
-const deleteEmployeeId =
-    document.getElementById("deleteEmployeeId");
+// const deleteEmployeeId =
+//     document.getElementById("deleteEmployeeId");
 
 
-const cancelDeleteButton =
-    document.getElementById("cancelDeleteButton");
+// const cancelDeleteButton =
+//     document.getElementById("cancelDeleteButton");
 
 
-const confirmDeleteButton =
-    document.getElementById("confirmDeleteButton");
+// const confirmDeleteButton =
+//     document.getElementById("confirmDeleteButton");
 
 
-// ---------------------------------------------------
-// Chatbot HTML element references
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Chatbot HTML element references
+// // ---------------------------------------------------
 
 
-const chatForm =
-    document.getElementById("chatForm");
+// const chatForm =
+//     document.getElementById("chatForm");
 
 
-const chatQuestionInput =
-    document.getElementById("chatQuestion");
+// const chatQuestionInput =
+//     document.getElementById("chatQuestion");
 
 
-const chatSubmitButton =
-    document.getElementById("chatSubmitButton");
+// const chatSubmitButton =
+//     document.getElementById("chatSubmitButton");
 
 
-const chatMessages =
-    document.getElementById("chatMessages");
+// const chatMessages =
+//     document.getElementById("chatMessages");
 
 
-const clearChatButton =
-    document.getElementById("clearChatButton");
+// const clearChatButton =
+//     document.getElementById("clearChatButton");
 
 
-// ---------------------------------------------------
-// Application state
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Application state
+// // ---------------------------------------------------
 
 
-let employees = [];
+// let employees = [];
 
-let editingEmployeeId = null;
+// let editingEmployeeId = null;
 
-let employeeIdToDelete = null;
+// let employeeIdToDelete = null;
 
-let messageTimer = null;
+// let messageTimer = null;
 
-let chatbotRequestInProgress = false;
+// let chatbotRequestInProgress = false;
 
 
-// ---------------------------------------------------
-// General API helper
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // General API helper
+// // ---------------------------------------------------
 
 
-async function apiRequest(url, options = {}) {
-    let response;
+// async function apiRequest(url, options = {}) {
+//     let response;
 
-    try {
-        response = await fetch(url, options);
-    } catch (error) {
-        throw new Error(
-            "Cannot connect to the backend. " +
-            "Check whether the FastAPI server is running " +
-            "and confirm the API URL."
-        );
-    }
+//     try {
+//         response = await fetch(url, options);
+//     } catch (error) {
+//         throw new Error(
+//             "Cannot connect to the backend. " +
+//             "Check whether the FastAPI server is running " +
+//             "and confirm the API URL."
+//         );
+//     }
 
-    let data = {};
+//     let data = {};
 
-    try {
-        data = await response.json();
-    } catch (error) {
-        data = {};
-    }
+//     try {
+//         data = await response.json();
+//     } catch (error) {
+//         data = {};
+//     }
 
-    if (!response.ok) {
-        let message =
-            `Request failed with status ${response.status}.`;
+//     if (!response.ok) {
+//         let message =
+//             `Request failed with status ${response.status}.`;
 
-        // Handles normal FastAPI errors.
-        if (typeof data.detail === "string") {
-            message = data.detail;
-        }
+//         // Handles normal FastAPI errors.
+//         if (typeof data.detail === "string") {
+//             message = data.detail;
+//         }
 
-        // Handles FastAPI/Pydantic validation errors.
-        if (Array.isArray(data.detail)) {
-            message = data.detail
-                .map((validationError) => {
-                    const location =
-                        validationError.loc || [];
+//         // Handles FastAPI/Pydantic validation errors.
+//         if (Array.isArray(data.detail)) {
+//             message = data.detail
+//                 .map((validationError) => {
+//                     const location =
+//                         validationError.loc || [];
 
-                    const field =
-                        location[location.length - 1];
+//                     const field =
+//                         location[location.length - 1];
 
-                    return (
-                        `${field}: ${validationError.msg}`
-                    );
-                })
-                .join(", ");
-        }
+//                     return (
+//                         `${field}: ${validationError.msg}`
+//                     );
+//                 })
+//                 .join(", ");
+//         }
 
-        throw new Error(message);
-    }
+//         throw new Error(message);
+//     }
 
-    return data;
-}
+//     return data;
+// }
 
 
-// ---------------------------------------------------
-// Load employees
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Load employees
+// // ---------------------------------------------------
 
 
-async function loadEmployees() {
-    try {
-        refreshButton.disabled = true;
-        refreshButton.textContent = "Loading...";
+// async function loadEmployees() {
+//     try {
+//         refreshButton.disabled = true;
+//         refreshButton.textContent = "Loading...";
 
-        const data = await apiRequest(
-            EMPLOYEE_API_URL
-        );
+//         const data = await apiRequest(
+//             EMPLOYEE_API_URL
+//         );
 
-        employees = Array.isArray(data.employees)
-            ? data.employees
-            : [];
+//         employees = Array.isArray(data.employees)
+//             ? data.employees
+//             : [];
 
-        renderEmployees(employees);
-    } catch (error) {
-        employees = [];
+//         renderEmployees(employees);
+//     } catch (error) {
+//         employees = [];
 
-        renderEmployees(employees);
+//         renderEmployees(employees);
 
-        showMessage(
-            error.message,
-            "error"
-        );
-    } finally {
-        refreshButton.disabled = false;
-        refreshButton.textContent = "Refresh";
-    }
-}
+//         showMessage(
+//             error.message,
+//             "error"
+//         );
+//     } finally {
+//         refreshButton.disabled = false;
+//         refreshButton.textContent = "Refresh";
+//     }
+// }
 
 
-// ---------------------------------------------------
-// Display employees in the table
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Display employees in the table
+// // ---------------------------------------------------
 
 
-function renderEmployees(employeeData) {
-    employeeTableBody.innerHTML = "";
+// function renderEmployees(employeeData) {
+//     employeeTableBody.innerHTML = "";
 
-    employeeCount.textContent =
-        employeeData.length;
+//     employeeCount.textContent =
+//         employeeData.length;
 
-    if (employeeData.length === 0) {
-        emptyState.classList.remove("hidden");
-        return;
-    }
+//     if (employeeData.length === 0) {
+//         emptyState.classList.remove("hidden");
+//         return;
+//     }
 
-    emptyState.classList.add("hidden");
+//     emptyState.classList.add("hidden");
 
-    employeeData.forEach((employee) => {
-        const row = document.createElement("tr");
+//     employeeData.forEach((employee) => {
+//         const row = document.createElement("tr");
 
-        row.innerHTML = `
-            <td>
-                ${escapeHtml(employee.emp_id)}
-            </td>
+//         row.innerHTML = `
+//             <td>
+//                 ${escapeHtml(employee.emp_id)}
+//             </td>
 
-            <td>
-                ${escapeHtml(employee.name)}
-            </td>
+//             <td>
+//                 ${escapeHtml(employee.name)}
+//             </td>
 
-            <td>
-                ${escapeHtml(employee.age)}
-            </td>
+//             <td>
+//                 ${escapeHtml(employee.age)}
+//             </td>
 
-            <td>
-                ${formatSalary(employee.salary)}
-            </td>
+//             <td>
+//                 ${formatSalary(employee.salary)}
+//             </td>
 
-            <td>
-                ${escapeHtml(employee.designation)}
-            </td>
+//             <td>
+//                 ${escapeHtml(employee.designation)}
+//             </td>
 
-            <td>
-                <div class="action-buttons">
-                    <button
-                        type="button"
-                        class="button edit-button"
-                        data-action="edit"
-                        data-id="${escapeHtml(employee.emp_id)}"
-                    >
-                        Edit
-                    </button>
+//             <td>
+//                 <div class="action-buttons">
+//                     <button
+//                         type="button"
+//                         class="button edit-button"
+//                         data-action="edit"
+//                         data-id="${escapeHtml(employee.emp_id)}"
+//                     >
+//                         Edit
+//                     </button>
 
-                    <button
-                        type="button"
-                        class="button small-delete-button"
-                        data-action="delete"
-                        data-id="${escapeHtml(employee.emp_id)}"
-                    >
-                        Delete
-                    </button>
-                </div>
-            </td>
-        `;
+//                     <button
+//                         type="button"
+//                         class="button small-delete-button"
+//                         data-action="delete"
+//                         data-id="${escapeHtml(employee.emp_id)}"
+//                     >
+//                         Delete
+//                     </button>
+//                 </div>
+//             </td>
+//         `;
 
-        employeeTableBody.appendChild(row);
-    });
-}
+//         employeeTableBody.appendChild(row);
+//     });
+// }
 
 
-// ---------------------------------------------------
-// Add or update employee
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Add or update employee
+// // ---------------------------------------------------
 
 
-employeeForm.addEventListener(
-    "submit",
-    async function (event) {
-        event.preventDefault();
+// employeeForm.addEventListener(
+//     "submit",
+//     async function (event) {
+//         event.preventDefault();
 
-        const employeeData = {
-            name: nameInput.value.trim(),
-            age: Number(ageInput.value),
-            salary: Number(salaryInput.value),
-            designation:
-                designationInput.value.trim()
-        };
+//         const employeeData = {
+//             name: nameInput.value.trim(),
+//             age: Number(ageInput.value),
+//             salary: Number(salaryInput.value),
+//             designation:
+//                 designationInput.value.trim()
+//         };
 
-        let url = EMPLOYEE_API_URL;
-        let method = "POST";
+//         let url = EMPLOYEE_API_URL;
+//         let method = "POST";
 
-        if (editingEmployeeId === null) {
-            employeeData.emp_id =
-                Number(empIdInput.value);
-        } else {
-            url =
-                `${EMPLOYEE_API_URL}/${editingEmployeeId}`;
+//         if (editingEmployeeId === null) {
+//             employeeData.emp_id =
+//                 Number(empIdInput.value);
+//         } else {
+//             url =
+//                 `${EMPLOYEE_API_URL}/${editingEmployeeId}`;
 
-            method = "PUT";
-        }
+//             method = "PUT";
+//         }
 
-        try {
-            submitButton.disabled = true;
+//         try {
+//             submitButton.disabled = true;
 
-            submitButton.textContent =
-                editingEmployeeId === null
-                    ? "Adding..."
-                    : "Updating...";
+//             submitButton.textContent =
+//                 editingEmployeeId === null
+//                     ? "Adding..."
+//                     : "Updating...";
 
-            const data = await apiRequest(
-                url,
-                {
-                    method: method,
+//             const data = await apiRequest(
+//                 url,
+//                 {
+//                     method: method,
 
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
+//                     headers: {
+//                         "Content-Type":
+//                             "application/json"
+//                     },
 
-                    body: JSON.stringify(
-                        employeeData
-                    )
-                }
-            );
+//                     body: JSON.stringify(
+//                         employeeData
+//                     )
+//                 }
+//             );
 
-            showMessage(
-                data.message,
-                "success"
-            );
+//             showMessage(
+//                 data.message,
+//                 "success"
+//             );
 
-            resetForm();
+//             resetForm();
 
-            searchInput.value = "";
+//             searchInput.value = "";
 
-            await loadEmployees();
-        } catch (error) {
-            showMessage(
-                error.message,
-                "error"
-            );
-        } finally {
-            submitButton.disabled = false;
+//             await loadEmployees();
+//         } catch (error) {
+//             showMessage(
+//                 error.message,
+//                 "error"
+//             );
+//         } finally {
+//             submitButton.disabled = false;
 
-            submitButton.textContent =
-                editingEmployeeId === null
-                    ? "Add Employee"
-                    : "Update Employee";
-        }
-    }
-);
+//             submitButton.textContent =
+//                 editingEmployeeId === null
+//                     ? "Add Employee"
+//                     : "Update Employee";
+//         }
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Edit and delete button handling
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Edit and delete button handling
+// // ---------------------------------------------------
 
 
-employeeTableBody.addEventListener(
-    "click",
-    function (event) {
-        const clickedButton =
-            event.target.closest("button");
+// employeeTableBody.addEventListener(
+//     "click",
+//     function (event) {
+//         const clickedButton =
+//             event.target.closest("button");
 
-        if (!clickedButton) {
-            return;
-        }
+//         if (!clickedButton) {
+//             return;
+//         }
 
-        const employeeId =
-            Number(clickedButton.dataset.id);
+//         const employeeId =
+//             Number(clickedButton.dataset.id);
 
-        const action =
-            clickedButton.dataset.action;
+//         const action =
+//             clickedButton.dataset.action;
 
-        if (
-            !Number.isInteger(employeeId) ||
-            employeeId <= 0
-        ) {
-            showMessage(
-                "Invalid employee ID.",
-                "error"
-            );
+//         if (
+//             !Number.isInteger(employeeId) ||
+//             employeeId <= 0
+//         ) {
+//             showMessage(
+//                 "Invalid employee ID.",
+//                 "error"
+//             );
 
-            return;
-        }
+//             return;
+//         }
 
-        if (action === "edit") {
-            startEditing(employeeId);
-        }
+//         if (action === "edit") {
+//             startEditing(employeeId);
+//         }
 
-        if (action === "delete") {
-            openDeleteModal(employeeId);
-        }
-    }
-);
+//         if (action === "delete") {
+//             openDeleteModal(employeeId);
+//         }
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Edit employee
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Edit employee
+// // ---------------------------------------------------
 
 
-function startEditing(employeeId) {
-    const employee = employees.find(
-        (item) => item.emp_id === employeeId
-    );
+// function startEditing(employeeId) {
+//     const employee = employees.find(
+//         (item) => item.emp_id === employeeId
+//     );
 
-    if (!employee) {
-        showMessage(
-            "Employee could not be found.",
-            "error"
-        );
+//     if (!employee) {
+//         showMessage(
+//             "Employee could not be found.",
+//             "error"
+//         );
 
-        return;
-    }
+//         return;
+//     }
 
-    editingEmployeeId = employee.emp_id;
+//     editingEmployeeId = employee.emp_id;
 
-    empIdInput.value = employee.emp_id;
-    nameInput.value = employee.name;
-    ageInput.value = employee.age;
-    salaryInput.value = employee.salary;
+//     empIdInput.value = employee.emp_id;
+//     nameInput.value = employee.name;
+//     ageInput.value = employee.age;
+//     salaryInput.value = employee.salary;
 
-    designationInput.value =
-        employee.designation;
+//     designationInput.value =
+//         employee.designation;
 
-    // Employee ID is the primary key,
-    // so it is not editable during update.
-    empIdInput.disabled = true;
+//     // Employee ID is the primary key,
+//     // so it is not editable during update.
+//     empIdInput.disabled = true;
 
-    formTitle.textContent =
-        `Update Employee ${employee.emp_id}`;
+//     formTitle.textContent =
+//         `Update Employee ${employee.emp_id}`;
 
-    submitButton.textContent =
-        "Update Employee";
+//     submitButton.textContent =
+//         "Update Employee";
 
-    cancelButton.classList.remove("hidden");
+//     cancelButton.classList.remove("hidden");
 
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-    });
+//     window.scrollTo({
+//         top: 0,
+//         behavior: "smooth"
+//     });
 
-    nameInput.focus();
-}
+//     nameInput.focus();
+// }
 
 
-// ---------------------------------------------------
-// Reset employee form
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Reset employee form
+// // ---------------------------------------------------
 
 
-function resetForm() {
-    employeeForm.reset();
+// function resetForm() {
+//     employeeForm.reset();
 
-    editingEmployeeId = null;
+//     editingEmployeeId = null;
 
-    empIdInput.disabled = false;
+//     empIdInput.disabled = false;
 
-    formTitle.textContent = "Add Employee";
+//     formTitle.textContent = "Add Employee";
 
-    submitButton.textContent =
-        "Add Employee";
+//     submitButton.textContent =
+//         "Add Employee";
 
-    cancelButton.classList.add("hidden");
-}
+//     cancelButton.classList.add("hidden");
+// }
 
 
-cancelButton.addEventListener(
-    "click",
-    function () {
-        resetForm();
-    }
-);
+// cancelButton.addEventListener(
+//     "click",
+//     function () {
+//         resetForm();
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Delete modal
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Delete modal
+// // ---------------------------------------------------
 
 
-function openDeleteModal(employeeId) {
-    employeeIdToDelete = employeeId;
+// function openDeleteModal(employeeId) {
+//     employeeIdToDelete = employeeId;
 
-    deleteEmployeeId.textContent =
-        employeeId;
+//     deleteEmployeeId.textContent =
+//         employeeId;
 
-    deleteModal.classList.remove("hidden");
+//     deleteModal.classList.remove("hidden");
 
-    confirmDeleteButton.focus();
-}
+//     confirmDeleteButton.focus();
+// }
 
 
-function closeDeleteModal() {
-    employeeIdToDelete = null;
+// function closeDeleteModal() {
+//     employeeIdToDelete = null;
 
-    deleteModal.classList.add("hidden");
-}
+//     deleteModal.classList.add("hidden");
+// }
 
 
-cancelDeleteButton.addEventListener(
-    "click",
-    function () {
-        closeDeleteModal();
-    }
-);
+// cancelDeleteButton.addEventListener(
+//     "click",
+//     function () {
+//         closeDeleteModal();
+//     }
+// );
 
 
-confirmDeleteButton.addEventListener(
-    "click",
-    async function () {
-        if (employeeIdToDelete === null) {
-            return;
-        }
+// confirmDeleteButton.addEventListener(
+//     "click",
+//     async function () {
+//         if (employeeIdToDelete === null) {
+//             return;
+//         }
 
-        // Store the ID because closeDeleteModal()
-        // sets employeeIdToDelete back to null.
-        const deletingEmployeeId =
-            employeeIdToDelete;
+//         // Store the ID because closeDeleteModal()
+//         // sets employeeIdToDelete back to null.
+//         const deletingEmployeeId =
+//             employeeIdToDelete;
 
-        try {
-            confirmDeleteButton.disabled = true;
+//         try {
+//             confirmDeleteButton.disabled = true;
 
-            confirmDeleteButton.textContent =
-                "Deleting...";
+//             confirmDeleteButton.textContent =
+//                 "Deleting...";
 
-            const data = await apiRequest(
-                `${EMPLOYEE_API_URL}/${deletingEmployeeId}`,
-                {
-                    method: "DELETE"
-                }
-            );
+//             const data = await apiRequest(
+//                 `${EMPLOYEE_API_URL}/${deletingEmployeeId}`,
+//                 {
+//                     method: "DELETE"
+//                 }
+//             );
 
-            showMessage(
-                data.message,
-                "success"
-            );
+//             showMessage(
+//                 data.message,
+//                 "success"
+//             );
 
-            if (
-                editingEmployeeId ===
-                deletingEmployeeId
-            ) {
-                resetForm();
-            }
+//             if (
+//                 editingEmployeeId ===
+//                 deletingEmployeeId
+//             ) {
+//                 resetForm();
+//             }
 
-            closeDeleteModal();
+//             closeDeleteModal();
 
-            searchInput.value = "";
+//             searchInput.value = "";
 
-            await loadEmployees();
-        } catch (error) {
-            showMessage(
-                error.message,
-                "error"
-            );
-        } finally {
-            confirmDeleteButton.disabled = false;
+//             await loadEmployees();
+//         } catch (error) {
+//             showMessage(
+//                 error.message,
+//                 "error"
+//             );
+//         } finally {
+//             confirmDeleteButton.disabled = false;
 
-            confirmDeleteButton.textContent =
-                "Delete";
-        }
-    }
-);
+//             confirmDeleteButton.textContent =
+//                 "Delete";
+//         }
+//     }
+// );
 
 
-// Close the modal when the user clicks its background.
-deleteModal.addEventListener(
-    "click",
-    function (event) {
-        if (event.target === deleteModal) {
-            closeDeleteModal();
-        }
-    }
-);
+// // Close the modal when the user clicks its background.
+// deleteModal.addEventListener(
+//     "click",
+//     function (event) {
+//         if (event.target === deleteModal) {
+//             closeDeleteModal();
+//         }
+//     }
+// );
 
 
-// Close the modal when the user presses Escape.
-document.addEventListener(
-    "keydown",
-    function (event) {
-        if (
-            event.key === "Escape" &&
-            !deleteModal.classList.contains("hidden")
-        ) {
-            closeDeleteModal();
-        }
-    }
-);
+// // Close the modal when the user presses Escape.
+// document.addEventListener(
+//     "keydown",
+//     function (event) {
+//         if (
+//             event.key === "Escape" &&
+//             !deleteModal.classList.contains("hidden")
+//         ) {
+//             closeDeleteModal();
+//         }
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Search employees in the browser
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Search employees in the browser
+// // ---------------------------------------------------
 
 
-searchInput.addEventListener(
-    "input",
-    function () {
-        const searchText =
-            searchInput.value
-                .trim()
-                .toLowerCase();
+// searchInput.addEventListener(
+//     "input",
+//     function () {
+//         const searchText =
+//             searchInput.value
+//                 .trim()
+//                 .toLowerCase();
 
-        const filteredEmployees =
-            employees.filter((employee) => {
-                const employeeId =
-                    String(employee.emp_id);
+//         const filteredEmployees =
+//             employees.filter((employee) => {
+//                 const employeeId =
+//                     String(employee.emp_id);
 
-                const employeeName =
-                    String(
-                        employee.name || ""
-                    ).toLowerCase();
+//                 const employeeName =
+//                     String(
+//                         employee.name || ""
+//                     ).toLowerCase();
 
-                const employeeDesignation =
-                    String(
-                        employee.designation || ""
-                    ).toLowerCase();
+//                 const employeeDesignation =
+//                     String(
+//                         employee.designation || ""
+//                     ).toLowerCase();
 
-                return (
-                    employeeId.includes(searchText) ||
-                    employeeName.includes(
-                        searchText
-                    ) ||
-                    employeeDesignation.includes(
-                        searchText
-                    )
-                );
-            });
+//                 return (
+//                     employeeId.includes(searchText) ||
+//                     employeeName.includes(
+//                         searchText
+//                     ) ||
+//                     employeeDesignation.includes(
+//                         searchText
+//                     )
+//                 );
+//             });
 
-        renderEmployees(filteredEmployees);
-    }
-);
+//         renderEmployees(filteredEmployees);
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Refresh employee data
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Refresh employee data
+// // ---------------------------------------------------
 
 
-refreshButton.addEventListener(
-    "click",
-    function () {
-        searchInput.value = "";
+// refreshButton.addEventListener(
+//     "click",
+//     function () {
+//         searchInput.value = "";
 
-        loadEmployees();
-    }
-);
+//         loadEmployees();
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Employee chatbot
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Employee chatbot
+// // ---------------------------------------------------
 
 
-chatForm.addEventListener(
-    "submit",
-    async function (event) {
-        event.preventDefault();
+// chatForm.addEventListener(
+//     "submit",
+//     async function (event) {
+//         event.preventDefault();
 
-        // Avoid submitting two chatbot requests
-        // at the same time.
-        if (chatbotRequestInProgress) {
-            return;
-        }
+//         // Avoid submitting two chatbot requests
+//         // at the same time.
+//         if (chatbotRequestInProgress) {
+//             return;
+//         }
 
-        const question =
-            chatQuestionInput.value.trim();
+//         const question =
+//             chatQuestionInput.value.trim();
 
-        if (question.length < 2) {
-            addChatMessage(
-                "Please enter a valid question.",
-                "error"
-            );
+//         if (question.length < 2) {
+//             addChatMessage(
+//                 "Please enter a valid question.",
+//                 "error"
+//             );
 
-            chatQuestionInput.focus();
+//             chatQuestionInput.focus();
 
-            return;
-        }
+//             return;
+//         }
 
-        // Display the user's question.
-        addChatMessage(
-            question,
-            "user"
-        );
+//         // Display the user's question.
+//         addChatMessage(
+//             question,
+//             "user"
+//         );
 
-        // Clear the input after displaying it.
-        chatQuestionInput.value = "";
+//         // Clear the input after displaying it.
+//         chatQuestionInput.value = "";
 
-        chatbotRequestInProgress = true;
+//         chatbotRequestInProgress = true;
 
-        setChatLoadingState(true);
+//         setChatLoadingState(true);
 
-        // Add a temporary thinking message.
-        const thinkingMessage =
-            addThinkingMessage();
+//         // Add a temporary thinking message.
+//         const thinkingMessage =
+//             addThinkingMessage();
 
-        try {
-            const data = await apiRequest(
-                CHAT_API_URL,
-                {
-                    method: "POST",
+//         try {
+//             const data = await apiRequest(
+//                 CHAT_API_URL,
+//                 {
+//                     method: "POST",
 
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
+//                     headers: {
+//                         "Content-Type":
+//                             "application/json"
+//                     },
 
-                    body: JSON.stringify({
-                        question: question
-                    })
-                }
-            );
+//                     body: JSON.stringify({
+//                         question: question
+//                     })
+//                 }
+//             );
 
-            // Remove the temporary thinking message.
-            thinkingMessage.remove();
+//             // Remove the temporary thinking message.
+//             thinkingMessage.remove();
 
-            const answer =
-                typeof data.answer === "string" &&
-                data.answer.trim()
-                    ? data.answer.trim()
-                    : "I don't know.";
+//             const answer =
+//                 typeof data.answer === "string" &&
+//                 data.answer.trim()
+//                     ? data.answer.trim()
+//                     : "I don't know.";
 
-            addChatMessage(
-                answer,
-                "bot"
-            );
-        } catch (error) {
-            // Remove the temporary thinking message.
-            thinkingMessage.remove();
+//             addChatMessage(
+//                 answer,
+//                 "bot"
+//             );
+//         } catch (error) {
+//             // Remove the temporary thinking message.
+//             thinkingMessage.remove();
 
-            addChatMessage(
-                error.message,
-                "error"
-            );
-        } finally {
-            chatbotRequestInProgress = false;
+//             addChatMessage(
+//                 error.message,
+//                 "error"
+//             );
+//         } finally {
+//             chatbotRequestInProgress = false;
 
-            setChatLoadingState(false);
+//             setChatLoadingState(false);
 
-            chatQuestionInput.focus();
-        }
-    }
-);
+//             chatQuestionInput.focus();
+//         }
+//     }
+// );
 
 
-// ---------------------------------------------------
-// Display a chatbot message
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Display a chatbot message
+// // ---------------------------------------------------
 
 
-function addChatMessage(message, type) {
-    const messageElement =
-        document.createElement("div");
+// function addChatMessage(message, type) {
+//     const messageElement =
+//         document.createElement("div");
 
-    const messageLabel =
-        document.createElement("div");
+//     const messageLabel =
+//         document.createElement("div");
 
-    const messageContent =
-        document.createElement("div");
+//     const messageContent =
+//         document.createElement("div");
 
-    messageElement.classList.add(
-        "chat-message"
-    );
+//     messageElement.classList.add(
+//         "chat-message"
+//     );
 
-    messageLabel.classList.add(
-        "message-label"
-    );
+//     messageLabel.classList.add(
+//         "message-label"
+//     );
 
-    messageContent.classList.add(
-        "message-content"
-    );
+//     messageContent.classList.add(
+//         "message-content"
+//     );
 
-    if (type === "user") {
-        messageElement.classList.add(
-            "user-message"
-        );
+//     if (type === "user") {
+//         messageElement.classList.add(
+//             "user-message"
+//         );
 
-        messageLabel.textContent = "You";
-    } else if (type === "error") {
-        messageElement.classList.add(
-            "error-message"
-        );
+//         messageLabel.textContent = "You";
+//     } else if (type === "error") {
+//         messageElement.classList.add(
+//             "error-message"
+//         );
 
-        messageLabel.textContent =
-            "Connection Error";
-    } else {
-        messageElement.classList.add(
-            "bot-message"
-        );
+//         messageLabel.textContent =
+//             "Connection Error";
+//     } else {
+//         messageElement.classList.add(
+//             "bot-message"
+//         );
 
-        messageLabel.textContent =
-            "Employee Assistant";
-    }
+//         messageLabel.textContent =
+//             "Employee Assistant";
+//     }
 
-    // textContent prevents HTML/script injection.
-    messageContent.textContent =
-        String(message);
+//     // textContent prevents HTML/script injection.
+//     messageContent.textContent =
+//         String(message);
 
-    messageElement.appendChild(
-        messageLabel
-    );
+//     messageElement.appendChild(
+//         messageLabel
+//     );
 
-    messageElement.appendChild(
-        messageContent
-    );
+//     messageElement.appendChild(
+//         messageContent
+//     );
 
-    chatMessages.appendChild(
-        messageElement
-    );
+//     chatMessages.appendChild(
+//         messageElement
+//     );
 
-    scrollChatToBottom();
+//     scrollChatToBottom();
 
-    return messageElement;
-}
+//     return messageElement;
+// }
 
 
-// ---------------------------------------------------
-// Chatbot thinking message
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Chatbot thinking message
+// // ---------------------------------------------------
 
 
-function addThinkingMessage() {
-    const thinkingMessage =
-        document.createElement("div");
+// function addThinkingMessage() {
+//     const thinkingMessage =
+//         document.createElement("div");
 
-    thinkingMessage.className =
-        "chat-message bot-message thinking-message";
+//     thinkingMessage.className =
+//         "chat-message bot-message thinking-message";
 
-    const messageLabel =
-        document.createElement("div");
+//     const messageLabel =
+//         document.createElement("div");
 
-    messageLabel.className =
-        "message-label";
+//     messageLabel.className =
+//         "message-label";
 
-    messageLabel.textContent =
-        "Employee Assistant";
+//     messageLabel.textContent =
+//         "Employee Assistant";
 
-    const messageContent =
-        document.createElement("div");
+//     const messageContent =
+//         document.createElement("div");
 
-    messageContent.className =
-        "message-content";
+//     messageContent.className =
+//         "message-content";
 
-    messageContent.textContent =
-        "Checking employee records...";
+//     messageContent.textContent =
+//         "Checking employee records...";
 
-    thinkingMessage.appendChild(
-        messageLabel
-    );
+//     thinkingMessage.appendChild(
+//         messageLabel
+//     );
 
-    thinkingMessage.appendChild(
-        messageContent
-    );
+//     thinkingMessage.appendChild(
+//         messageContent
+//     );
 
-    chatMessages.appendChild(
-        thinkingMessage
-    );
+//     chatMessages.appendChild(
+//         thinkingMessage
+//     );
 
-    scrollChatToBottom();
+//     scrollChatToBottom();
 
-    return thinkingMessage;
-}
+//     return thinkingMessage;
+// }
 
 
-// ---------------------------------------------------
-// Chatbot loading state
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Chatbot loading state
+// // ---------------------------------------------------
 
 
-function setChatLoadingState(isLoading) {
-    chatSubmitButton.disabled = isLoading;
+// function setChatLoadingState(isLoading) {
+//     chatSubmitButton.disabled = isLoading;
 
-    chatQuestionInput.disabled = isLoading;
+//     chatQuestionInput.disabled = isLoading;
 
-    chatSubmitButton.textContent =
-        isLoading
-            ? "Thinking..."
-            : "Ask";
-}
+//     chatSubmitButton.textContent =
+//         isLoading
+//             ? "Thinking..."
+//             : "Ask";
+// }
 
 
-// ---------------------------------------------------
-// Scroll to newest chatbot message
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Scroll to newest chatbot message
+// // ---------------------------------------------------
 
 
-function scrollChatToBottom() {
-    chatMessages.scrollTop =
-        chatMessages.scrollHeight;
-}
+// function scrollChatToBottom() {
+//     chatMessages.scrollTop =
+//         chatMessages.scrollHeight;
+// }
 
 
-// ---------------------------------------------------
-// Clear chatbot conversation
-// ---------------------------------------------------
+// // ---------------------------------------------------
+// // Clear chatbot conversation
+// // ---------------------------------------------------
 
 
-clearChatButton.addEventListener(
-    "click",
-    function () {
-        if (chatbotRequestInProgress) {
-            return;
-        }
+// clearChatButton.addEventListener(
+//     "click",
+//     function () {
+//         if (chatbotRequestInProgress) {
+//             return;
+//         }
 
-        chatMessages.innerHTML = "";
+//         chatMessages.innerHTML = "";
 
-        addChatMessage(
-            "Hello! Ask me a question about the " +
-            "employees available in the database.",
-            "bot"
-        );
+//         addChatMessage(
+//             "Hello! Ask me a question about the " +
+//             "employees available in the database.",
+//             "bot"
+//         );
 
-        chatQuestionInput.value = "";
+//         chatQuestionInput.value = "";
 
-        chatQuestionInput.focus();
-    }
-);
+//         chatQuestionInput.focus();
+//     }
+// );
 
+// function showMessage(message, type) {
+//     if (messageTimer !== null) {
+//         clearTimeout(messageTimer);
+//     }
 
-// ---------------------------------------------------
-// Utility functions
-// ---------------------------------------------------
+//     messageBox.textContent = message;
 
+//     messageBox.className =
+//         `message ${type}`;
 
-function showMessage(message, type) {
-    if (messageTimer !== null) {
-        clearTimeout(messageTimer);
-    }
+//     messageTimer = setTimeout(() => {
+//         messageBox.classList.add("hidden");
+//     }, 4000);
+// }
 
-    messageBox.textContent = message;
 
-    messageBox.className =
-        `message ${type}`;
+// function formatSalary(salary) {
+//     const numericSalary =
+//         Number(salary);
 
-    messageTimer = setTimeout(() => {
-        messageBox.classList.add("hidden");
-    }, 4000);
-}
+//     if (!Number.isFinite(numericSalary)) {
+//         return "Invalid salary";
+//     }
 
+//     return new Intl.NumberFormat(
+//         "en-IN",
+//         {
+//             style: "currency",
+//             currency: "INR",
+//             maximumFractionDigits: 2
+//         }
+//     ).format(numericSalary);
+// }
 
-function formatSalary(salary) {
-    const numericSalary =
-        Number(salary);
 
-    if (!Number.isFinite(numericSalary)) {
-        return "Invalid salary";
-    }
+// function escapeHtml(value) {
+//     const element =
+//         document.createElement("div");
 
-    return new Intl.NumberFormat(
-        "en-IN",
-        {
-            style: "currency",
-            currency: "INR",
-            maximumFractionDigits: 2
-        }
-    ).format(numericSalary);
-}
+//     element.textContent =
+//         String(value);
 
+//     return element.innerHTML;
+// }
 
-function escapeHtml(value) {
-    const element =
-        document.createElement("div");
-
-    element.textContent =
-        String(value);
-
-    return element.innerHTML;
-}
-
-
-// ---------------------------------------------------
-// Start application
-// ---------------------------------------------------
-
-
-document.addEventListener(
-    "DOMContentLoaded",
-    function () {
-        loadEmployees();
-    }
-);
+// document.addEventListener(
+//     "DOMContentLoaded",
+//     function () {
+//         loadEmployees();
+//     }
+// );
