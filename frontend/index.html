@@ -20,7 +20,11 @@
     <header class="main-header">
         <div>
             <h1>Employee Management System</h1>
-            <p>FastAPI, SQLite and JavaScript CRUD Application</p>
+
+            <p>
+                FastAPI, TiDB Cloud, JavaScript and
+                Capgemini AI Application
+            </p>
         </div>
     </header>
 
@@ -38,6 +42,7 @@
             <div class="section-heading">
                 <div>
                     <h2 id="formTitle">Add Employee</h2>
+
                     <p>Enter the employee details below.</p>
                 </div>
 
@@ -54,7 +59,9 @@
                 <div class="form-grid">
 
                     <div class="form-group">
-                        <label for="empId">Employee ID</label>
+                        <label for="empId">
+                            Employee ID
+                        </label>
 
                         <input
                             type="number"
@@ -66,7 +73,9 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="name">Employee Name</label>
+                        <label for="name">
+                            Employee Name
+                        </label>
 
                         <input
                             type="text"
@@ -105,7 +114,9 @@
                     </div>
 
                     <div class="form-group full-width">
-                        <label for="designation">Designation</label>
+                        <label for="designation">
+                            Designation
+                        </label>
 
                         <input
                             type="text"
@@ -151,7 +162,9 @@
             </div>
 
             <div class="search-container">
-                <label for="searchInput">Search employees</label>
+                <label for="searchInput">
+                    Search employees
+                </label>
 
                 <input
                     type="search"
@@ -178,11 +191,89 @@
                     </tbody>
                 </table>
 
-                <div id="emptyState" class="empty-state hidden">
+                <div
+                    id="emptyState"
+                    class="empty-state hidden"
+                >
                     No employees were found.
                 </div>
             </div>
         </section>
+
+        <!-- Employee chatbot -->
+        <section class="card chatbot-section">
+            <div class="section-heading">
+                <div>
+                    <h2>Employee AI Assistant</h2>
+
+                    <p>
+                        Ask questions about employees stored
+                        in the TiDB database.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    id="clearChatButton"
+                    class="button secondary-button"
+                >
+                    Clear Chat
+                </button>
+            </div>
+
+            <!-- Chat messages appear here -->
+            <div
+                id="chatMessages"
+                class="chat-messages"
+                aria-live="polite"
+                aria-label="Chat conversation"
+            >
+                <div class="chat-message bot-message">
+                    <div class="message-label">
+                        Employee Assistant
+                    </div>
+
+                    <div class="message-content">
+                        Hello! Ask me a question about the
+                        employees available in the database.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat form -->
+            <form id="chatForm" class="chat-form">
+                <div class="chat-input-container">
+                    <label for="chatQuestion">
+                        Your question
+                    </label>
+
+                    <input
+                        type="text"
+                        id="chatQuestion"
+                        minlength="2"
+                        maxlength="500"
+                        placeholder="For example: What is employee 101's designation?"
+                        autocomplete="off"
+                        required
+                    >
+                </div>
+
+                <button
+                    type="submit"
+                    id="chatSubmitButton"
+                    class="button primary-button chat-submit-button"
+                >
+                    Ask
+                </button>
+            </form>
+
+            <p class="chat-help-text">
+                The assistant only answers from employee data
+                stored in the database. If the information is
+                unavailable, it will answer “I don't know.”
+            </p>
+        </section>
+
     </main>
 
     <!-- Delete confirmation modal -->
@@ -194,7 +285,9 @@
         aria-labelledby="modalTitle"
     >
         <div class="modal-content">
-            <h2 id="modalTitle">Delete Employee</h2>
+            <h2 id="modalTitle">
+                Delete Employee
+            </h2>
 
             <p>
                 Are you sure you want to delete employee
