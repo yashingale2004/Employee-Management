@@ -1,4 +1,7 @@
 from pydantic import BaseModel, Field
+from typing import Any
+
+from pydantic import BaseModel, Field
 
 class EmployeeCreate(BaseModel):
     emp_id:int = Field(gt=0)
@@ -15,10 +18,12 @@ class EmployeeUpdate(BaseModel):
     designation:str
 
 
-class ChatRequest(BaseModel):
-    question:str
+class RetrievedEmployee(BaseModel):
+    emp_id: int
+    name: str
+    age: int
+    salary: float
+    designation: str
+    distance: float | None = None
 
 
-class ChatResponse(BaseModel):
-    question:str
-    answer:str

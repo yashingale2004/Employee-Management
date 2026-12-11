@@ -21,6 +21,17 @@ import {
 
 
 // ---------------------------------------------------
+// RAG source display setting
+// ---------------------------------------------------
+
+// Set this to true if you want to see which employees
+// were retrieved from ChromaDB while testing.
+//
+// Keep it false for the final application.
+const SHOW_RETRIEVED_EMPLOYEES = false;
+
+
+// ---------------------------------------------------
 // Submit chatbot question
 // ---------------------------------------------------
 
@@ -77,10 +88,11 @@ async function handleChatSubmit(event) {
             }
         );
 
+        // Remove the temporary thinking message.
         thinkingMessage.remove();
 
         const answer =
-            typeof data.answer === "string" &&
+            typeof data?.answer === "string" &&
             data.answer.trim()
                 ? data.answer.trim()
                 : "I don't know.";
@@ -89,11 +101,45 @@ async function handleChatSubmit(event) {
             answer,
             "bot"
         );
+
+        /*
+        The RAG backend may return:
+
+        data.retrieved_employees
+
+        Example:
+        [
+            {
+                emp_id: 101,
+                name: "Yash",
+                age: 25,
+                salary: 85000,
+                designation: "SAP ABAP Developer",
+                distance: 0.21
+            }
+        ]
+        */
+
+        if (SHOW_RETRIEVED_EMPLOYEES) {
+            addRetrievedEmployees(
+                data?.retrieved_employees
+            );
+        }
     } catch (error) {
-        thinkingMessage.remove();
+        // Remove the thinking message only if it
+        // is still present in the page.
+        if (thinkingMessage.isConnected) {
+            thinkingMessage.remove();
+        }
+
+        const errorMessage =
+            error instanceof Error &&
+            error.message
+                ? error.message
+                : "The chatbot service is unavailable.";
 
         addChatMessage(
-            error.message,
+            errorMessage,
             "error"
         );
     } finally {
@@ -154,7 +200,7 @@ function addChatMessage(message, type) {
             "Employee Assistant";
     }
 
-    // textContent prevents script injection.
+    // textContent prevents HTML/script injection.
     messageContent.textContent =
         String(message);
 
@@ -173,6 +219,92 @@ function addChatMessage(message, type) {
     scrollChatToBottom();
 
     return messageElement;
+}
+
+
+// ---------------------------------------------------
+// Display employees retrieved by RAG
+// ---------------------------------------------------
+
+function addRetrievedEmployees(retrievedEmployees) {
+    if (
+        !Array.isArray(retrievedEmployees) ||
+        retrievedEmployees.length === 0
+    ) {
+        return;
+    }
+
+    const sourceElement =
+        document.createElement("div");
+
+    const sourceLabel =
+        document.createElement("div");
+
+    const sourceContent =
+        document.createElement("div");
+
+    sourceElement.classList.add(
+        "chat-message",
+        "source-message"
+    );
+
+    sourceLabel.classList.add(
+        "message-label"
+    );
+
+    sourceContent.classList.add(
+        "message-content"
+    );
+
+    sourceLabel.textContent =
+        "Retrieved Records";
+
+    const employeeDescriptions =
+        retrievedEmployees.map(
+            (employee) => {
+                const employeeId =
+                    employee?.emp_id ?? "Unknown";
+
+                const employeeName =
+                    employee?.name ?? "Unknown";
+
+                const designation =
+                    employee?.designation ?? "Unknown";
+
+                let description =
+                    `${employeeName} ` +
+                    `(ID: ${employeeId}) - ` +
+                    `${designation}`;
+
+                if (
+                    typeof employee?.distance ===
+                    "number"
+                ) {
+                    description +=
+                        ` | Distance: ` +
+                        employee.distance.toFixed(4);
+                }
+
+                return description;
+            }
+        );
+
+    sourceContent.textContent =
+        employeeDescriptions.join("\n");
+
+    sourceElement.appendChild(
+        sourceLabel
+    );
+
+    sourceElement.appendChild(
+        sourceContent
+    );
+
+    chatMessages.appendChild(
+        sourceElement
+    );
+
+    scrollChatToBottom();
 }
 
 
@@ -203,7 +335,7 @@ function addThinkingMessage() {
         "message-content";
 
     messageContent.textContent =
-        "Checking employee records...";
+        "Searching relevant employee records...";
 
     thinkingMessage.appendChild(
         messageLabel
@@ -232,6 +364,9 @@ function setChatLoadingState(isLoading) {
         isLoading;
 
     chatQuestionInput.disabled =
+        isLoading;
+
+    clearChatButton.disabled =
         isLoading;
 
     chatSubmitButton.textContent =
@@ -279,6 +414,21 @@ function clearChatConversation() {
 // ---------------------------------------------------
 
 export function initializeChatbotEvents() {
+    if (
+        !chatForm ||
+        !chatQuestionInput ||
+        !chatSubmitButton ||
+        !chatMessages ||
+        !clearChatButton
+    ) {
+        console.error(
+            "One or more chatbot HTML elements " +
+            "could not be found."
+        );
+
+        return;
+    }
+
     chatForm.addEventListener(
         "submit",
         handleChatSubmit

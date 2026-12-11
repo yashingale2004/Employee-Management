@@ -200,81 +200,157 @@
             </div>
         </section>
 
-        <!-- Employee chatbot -->
-        <section class="card chatbot-section">
-            <div class="section-heading">
-                <div>
-                    <h2>Employee AI Assistant</h2>
-
-                    <p>
-                        Ask questions about employees stored
-                        in the TiDB database.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    id="clearChatButton"
-                    class="button secondary-button"
-                >
-                    Clear Chat
-                </button>
-            </div>
-
-            <!-- Chat messages appear here -->
-            <div
-                id="chatMessages"
-                class="chat-messages"
-                aria-live="polite"
-                aria-label="Chat conversation"
-            >
-                <div class="chat-message bot-message">
-                    <div class="message-label">
-                        Employee Assistant
-                    </div>
-
-                    <div class="message-content">
-                        Hello! Ask me a question about the
-                        employees available in the database.
-                    </div>
-                </div>
-            </div>
-
-            <!-- Chat form -->
-            <form id="chatForm" class="chat-form">
-                <div class="chat-input-container">
-                    <label for="chatQuestion">
-                        Your question
-                    </label>
-
-                    <input
-                        type="text"
-                        id="chatQuestion"
-                        minlength="2"
-                        maxlength="500"
-                        placeholder="For example: What is employee 101's designation?"
-                        autocomplete="off"
-                        required
-                    >
-                </div>
-
-                <button
-                    type="submit"
-                    id="chatSubmitButton"
-                    class="button primary-button chat-submit-button"
-                >
-                    Ask
-                </button>
-            </form>
-
-            <p class="chat-help-text">
-                The assistant only answers from employee data
-                stored in the database. If the information is
-                unavailable, it will answer “I don't know.”
-            </p>
-        </section>
+ 
 
     </main>
+    <!-- Floating chatbot button -->
+<button
+ type="button"
+ id="floatingChatButton"
+ class="floating-chat-button"
+ aria-label="Open Employee AI Assistant"
+ aria-expanded="false"
+>
+ <span class="chat-button-icon">✦</span>
+
+ <span
+  id="chatNotification"
+  class="chat-notification"
+ >
+  1
+ </span>
+</button>
+
+
+<!-- Floating chatbot window -->
+<section
+ id="chatbotPanel"
+ class="chatbot-panel"
+ aria-label="Employee AI Assistant"
+>
+ <!-- Chatbot header -->
+ <div class="chatbot-header">
+  <div class="chatbot-header-info">
+   <div class="bot-avatar">
+    AI
+   </div>
+
+   <div>
+    <h2>Employee Assistant</h2>
+
+    <div class="bot-status">
+     <span class="status-dot"></span>
+     Online
+    </div>
+   </div>
+  </div>
+
+  <div class="chatbot-header-actions">
+   <button
+    type="button"
+    id="clearChatButton"
+    class="chat-header-button"
+    aria-label="Clear conversation"
+    title="Clear conversation"
+   >
+    ↻
+   </button>
+
+   <button
+    type="button"
+    id="closeChatButton"
+    class="chat-header-button"
+    aria-label="Close chatbot"
+    title="Close chatbot"
+   >
+    ×
+   </button>
+  </div>
+ </div>
+
+
+ <div
+ id="chatMessages"
+ class="chat-messages"
+ aria-live="polite"
+ aria-label="Chat conversation"
+>
+ <div class="chat-message bot-message">
+  <div class="message-avatar">AI</div>
+
+  <div class="message-bubble">
+   <div class="message-label">
+    Employee Assistant
+   </div>
+
+   <div class="message-content">
+    Hello! How can I help you with employee information?
+   </div>
+  </div>
+ </div>
+</div>
+
+
+ <!-- Example prompts -->
+ <div class="suggested-questions">
+  <button
+   type="button"
+   class="suggestion-button"
+   data-question="How many employees are available?"
+  >
+   Employee count
+  </button>
+
+  <button
+   type="button"
+   class="suggestion-button"
+   data-question="Who has the highest salary?"
+  >
+   Highest salary
+  </button>
+
+  <button
+   type="button"
+   class="suggestion-button"
+   data-question="List all employee designations"
+  >
+   Designations
+  </button>
+ </div>
+
+
+ <!-- Chat form -->
+ <form id="chatForm" class="chat-form">
+  <div class="chat-input-container">
+   <label for="chatQuestion" class="visually-hidden">
+    Your question
+   </label>
+
+   <input
+    type="text"
+    id="chatQuestion"
+    minlength="2"
+    maxlength="500"
+    placeholder="Ask about employees..."
+    autocomplete="off"
+    required
+   >
+  </div>
+
+  <button
+   type="submit"
+   id="chatSubmitButton"
+   class="chat-send-button"
+   aria-label="Send question"
+  >
+   ➤
+  </button>
+ </form>
+
+ <p class="chat-help-text">
+  Answers are based only on employee data.
+ </p>
+</section>
 
     <!-- Delete confirmation modal -->
     <div
