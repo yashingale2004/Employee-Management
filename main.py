@@ -83,7 +83,7 @@ allowed_origins = [
 
 if FRONTEND_URL:
     allowed_origins.append(
-        FRONTEND_URL.rstrip("/")
+        FRONTEND_URL
     )
 
 print("Allowed Origins:", allowed_origins)
