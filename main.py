@@ -25,9 +25,9 @@ from app.services.rag_service import (
 from dotenv import load_dotenv
 import os
 
-load_dotenv()
+# load_dotenv()
 
-FRONTEND_URL = os.getenv("FRONTEND_URL")
+# FRONTEND_URL = os.getenv("FRONTEND_URL")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -79,12 +79,13 @@ app = FastAPI(
 allowed_origins = [
     "http://127.0.0.1:5500",
     "http://localhost:5500",
+    "https://employee-management-frontend-4th8o520s-yash-3390.vercel.app"
 ]
 
-if FRONTEND_URL:
-    allowed_origins.append(
-        FRONTEND_URL
-    )
+# if FRONTEND_URL:
+    # allowed_origins.append(
+    #     FRONTEND_URL
+    # )
 
 print("Allowed Origins:", allowed_origins)
 
