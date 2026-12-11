@@ -79,7 +79,6 @@ app = FastAPI(
 allowed_origins = [
     "http://127.0.0.1:5500",
     "http://localhost:5500",
-
 ]
 
 if FRONTEND_URL:
@@ -87,21 +86,12 @@ if FRONTEND_URL:
         FRONTEND_URL.rstrip("/")
     )
 
-if FRONTEND_URL:
-    deployed_frontend_url = (
-        FRONTEND_URL.rstrip("/")
-    )
-
-    if deployed_frontend_url not in allowed_origins:
-        allowed_origins.append(
-            deployed_frontend_url
-        )
-
+print("Allowed Origins:", allowed_origins)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
